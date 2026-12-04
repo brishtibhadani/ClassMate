@@ -1,3 +1,41 @@
+<?php
+require_once "../config/database.php";
+
+$category_sql = "SELECT * FROM expense_categories ORDER BY category_name ASC";
+$category_result = mysqli_query($conn, $category_sql);
+if (isset($_POST['save_expense'])) {
+
+    $category_id = $_POST['expense_category_id'];
+    $description = $_POST['description'];
+    $amount = $_POST['amount'];
+    $expense_date = $_POST['expense_date'];
+    $payment_mode = $_POST['payment_mode'];
+
+    $sql = "INSERT INTO expenses 
+    (expense_category_id, description, amount, expense_date, payment_mode)
+    VALUES (?, ?, ?, ?, ?)";
+
+    $stmt = mysqli_prepare($conn, $sql);
+
+    mysqli_stmt_bind_param(
+        $stmt,
+        "isdss",
+        $category_id,
+        $description,
+        $amount,
+        $expense_date,
+        $payment_mode
+    );
+
+    if (mysqli_stmt_execute($stmt)) {
+        echo "<script>alert('Expense Saved Successfully'); 
+        window.location='add_expense.php';</script>";
+        exit;
+    } else {
+        echo "Error: " . mysqli_error($conn);
+    }
+}
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -81,35 +119,47 @@
 
         <h2>Add New Expense</h2>
 
-        <form>
+        <form method="POST">
 
             <div class="form-group">
                 <label>Expense Category</label>
-                <select>
-                    <option value="">Select Category</option>
-                </select>
+                <select name="expense_category_id" required>
+    <option value="">Select Category</option>
+
+    <?php
+    if ($category_result && mysqli_num_rows($category_result) > 0) {
+        while ($category = mysqli_fetch_assoc($category_result)) {
+    ?>
+        <option value="<?php echo $category['expense_category_id']; ?>">
+            <?php echo htmlspecialchars($category['category_name']); ?>
+        </option>
+    <?php
+        }
+    }
+    ?>
+               </select>
             </div>
 
             <div class="form-group">
                 <label>Description</label>
-                <textarea rows="3"
+                <textarea name="description" rows="3"
                     placeholder="Enter Expense Description"></textarea>
             </div>
 
             <div class="form-group">
                 <label>Expense Amount</label>
-                <input type="number" step="0.01"
+                <input type="number" name="amount" step="0.01" required
                     placeholder="Enter Amount">
             </div>
 
             <div class="form-group">
                 <label>Expense Date</label>
-                <input type="date">
+                <input type="date" name="expense_date" required>
             </div>
 
             <div class="form-group">
                 <label>Payment Mode</label>
-                <select>
+                <select name="payment_mode" required>
                     <option value="">Select Payment Mode</option>
                     <option>Cash</option>
                     <option>UPI</option>
@@ -118,7 +168,7 @@
                 </select>
             </div>
 
-            <button type="button" class="save-btn">
+            <button type="submit" name="save_expense" class="save-btn">
                 Save Expense
             </button>
 
